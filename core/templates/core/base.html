@@ -1,0 +1,148 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Student Management System{% endblock %}</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Alerts Notification Center -->
+    {% if messages %}
+    <div class="alerts-container">
+        {% for message in messages %}
+        <div class="alert {% if message.tags == 'success' %}alert-success{% else %}alert-error{% endif %}">
+            <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% else %}fa-triangle-exclamation{% endif %}"></i>
+            <span>{{ message }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="app-container">
+        {% if user.is_authenticated %}
+        <!-- Sidebar Navigation Drawer -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-section">
+                    <div class="brand-logo">S</div>
+                    <span class="brand-name">SMS Portal</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <!-- Redirect Link to Correct Dashboard -->
+                <a href="{% url 'dashboard_redirect' %}" class="sidebar-link {% if 'dashboard' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                
+                <a href="{% url 'profile' %}" class="sidebar-link {% if 'profile' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-user-gear"></i>
+                    <span>My Profile</span>
+                </a>
+
+                <a href="{% url 'timetable' %}" class="sidebar-link {% if 'timetable' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>Timetable</span>
+                </a>
+                
+                <a href="{% url 'attendance' %}" class="sidebar-link {% if 'attendance' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-clipboard-user"></i>
+                    <span>Attendance</span>
+                </a>
+
+                <a href="{% url 'exams' %}" class="sidebar-link {% if 'exams' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>Examinations</span>
+                </a>
+
+                <a href="{% url 'marks' %}" class="sidebar-link {% if 'marks' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span>Grades / Marks</span>
+                </a>
+                
+                {% if user.role == 'ADMIN' or user.role == 'STUDENT' or user.is_superuser %}
+                <a href="{% url 'courses_list' %}" class="sidebar-link {% if 'courses' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Courses</span>
+                </a>
+                {% endif %}
+
+                {% if user.role != 'TEACHER' %}
+                <a href="{% url 'fees' %}" class="sidebar-link {% if 'fees' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                    <span>Fee Management</span>
+                </a>
+                {% endif %}
+
+                {% if user.role == 'ADMIN' or user.role == 'TEACHER' or user.is_superuser %}
+                <a href="{% url 'reports' %}" class="sidebar-link {% if 'reports' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-chart-column"></i>
+                    <span>Reports</span>
+                </a>
+                {% endif %}
+
+                {% if user.role == 'ADMIN' or user.is_superuser %}
+                <a href="{% url 'announcements' %}" class="sidebar-link {% if 'announcements' in request.path %}active{% endif %}">
+                    <i class="fa-solid fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </a>
+                {% endif %}
+            </nav>
+            
+            <div class="sidebar-footer">
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Navbar Header -->
+            <header class="header-nav">
+                <div class="brand-section">
+                    <button class="mobile-nav-toggle">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <!-- Display Section Title dynamic -->
+                    <span class="brand-name">{% block section_title %}Student Management System{% endblock %}</span>
+                </div>
+                
+                <div class="user-profile-widget">
+                    <div class="user-details">
+                        <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+                        <span class="user-role-badge">{{ user.role|lower }}</span>
+                    </div>
+                    <div class="user-avatar">
+                        {{ user.username|slice:":1"|upper }}
+                    </div>
+                </div>
+            </header>
+
+            {% block content %}{% endblock %}
+        </main>
+        {% else %}
+        <!-- For unauthenticated users (Landing, Login, Register) -->
+        <div style="width: 100%;">
+            {% block auth_content %}{% endblock %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Scripts -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

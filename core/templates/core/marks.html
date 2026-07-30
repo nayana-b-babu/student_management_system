@@ -1,0 +1,172 @@
+{% extends 'core/base.html' %}
+
+{% block title %}SMS Portal - Marks & Grades{% endblock %}
+{% block section_title %}Grades & Performance{% endblock %}
+
+{% block content %}
+<div class="glass-panel">
+    {% if user.role == 'TEACHER' %}
+    <!-- Teacher View: Enter/Edit Marks -->
+    <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-graduation-cap"></i> Enter Examination Marks</h3>
+    
+    <form method="GET" action="{% url 'marks' %}" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 250px;">
+            <label class="form-label" for="exam_select">Select Examination</label>
+            <select name="exam_id" id="exam_select" class="form-select" required>
+                <option value="">-- Choose Exam --</option>
+                {% for exam in exams %}
+                <option value="{{ exam.id }}" {% if selected_exam.id == exam.id %}selected{% endif %}>{{ exam.name }} - {{ exam.course.name }} ({{ exam.course.code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <button type="submit" class="btn btn-secondary" style="height: 42px;">
+            <i class="fa-solid fa-magnifying-glass"></i> Load Gradebook
+        </button>
+    </form>
+    
+    {% if selected_exam %}
+    <h4>Exam: {{ selected_exam.name }} | Course: {{ selected_exam.course.name }} | Max Marks: {{ selected_exam.max_marks }}</h4>
+    
+    <form method="POST" action="{% url 'marks' %}" style="margin-top: 1rem;">
+        {% csrf_token %}
+        <input type="hidden" name="exam_id" value="{{ selected_exam.id }}">
+        
+        <div class="table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Student Name</th>
+                        <th>Marks Obtained (Max: {{ selected_exam.max_marks }})</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td><strong>{{ student.roll_number }}</strong></td>
+                        <td>{{ student.user.get_full_name|default:student.user.username }}</td>
+                        <td>
+                            <input type="number" step="0.01" name="marks_{{ student.id }}" class="form-input" 
+                                   value="{{ student.mark_record.marks_obtained|default:'' }}" 
+                                   min="0" max="{{ selected_exam.max_marks }}" style="max-width: 150px;">
+                        </td>
+                        <td>
+                            <input type="text" name="remarks_{{ student.id }}" class="form-input" 
+                                   value="{{ student.mark_record.remarks|default:'' }}" placeholder="Optional feedback">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="margin-top: 1.5rem;">
+            <i class="fa-solid fa-circle-check"></i> Save and Publish Marks
+        </button>
+    </form>
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">Select an exam from the list above to input grades.</p>
+    {% endif %}
+
+    {% elif user.role == 'STUDENT' %}
+    <!-- Student View: View Own Grades -->
+    <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-graduation-cap"></i> My Academic Record</h3>
+    
+    {% if marks %}
+    <div class="table-container">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Exam Name</th>
+                    <th>Course Code</th>
+                    <th>Course Name</th>
+                    <th>Score</th>
+                    <th>Grade</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mark in marks %}
+                <tr>
+                    <td><strong>{{ mark.examination.name }}</strong></td>
+                    <td>{{ mark.examination.course.code }}</td>
+                    <td>{{ mark.examination.course.name }}</td>
+                    <td>{{ mark.marks_obtained }} / {{ mark.examination.max_marks }}</td>
+                    <td>
+                        <span class="badge {% if mark.grade == 'F' %}badge-danger{% else %}badge-success{% endif %}">
+                            {{ mark.grade }}
+                        </span>
+                    </td>
+                    <td>{{ mark.remarks|default:'-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No examination marks registered for your account yet.</p>
+    {% endif %}
+
+    {% else %}
+    <!-- Admin View: View Grades -->
+    <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-chart-line"></i> Academic Scoreboards</h3>
+    
+    <form method="GET" action="{% url 'marks' %}" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 250px;">
+            <label class="form-label" for="admin_exam_select">Select Examination</label>
+            <select name="exam_id" id="admin_exam_select" class="form-select" required>
+                <option value="">-- Choose Exam --</option>
+                {% for exam in exams %}
+                <option value="{{ exam.id }}" {% if selected_exam.id == exam.id %}selected{% endif %}>{{ exam.name }} - {{ exam.course.name }} ({{ exam.course.code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <button type="submit" class="btn btn-secondary" style="height: 42px;">
+            <i class="fa-solid fa-magnifying-glass"></i> View Grades
+        </button>
+    </form>
+    
+    {% if selected_exam %}
+    <h4>Exam: {{ selected_exam.name }} | Course: {{ selected_exam.course.name }}</h4>
+    
+    {% if marks %}
+    <div class="table-container">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Marks Obtained</th>
+                    <th>Grade</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mark in marks %}
+                <tr>
+                    <td><strong>{{ mark.student.roll_number }}</strong></td>
+                    <td>{{ mark.student.user.get_full_name }}</td>
+                    <td>{{ mark.marks_obtained }} / {{ selected_exam.max_marks }}</td>
+                    <td>
+                        <span class="badge {% if mark.grade == 'F' %}badge-danger{% else %}badge-success{% endif %}">
+                            {{ mark.grade }}
+                        </span>
+                    </td>
+                    <td>{{ mark.remarks|default:'-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No marks entered for this exam yet.</p>
+    {% endif %}
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">Select an exam to view academic statistics.</p>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

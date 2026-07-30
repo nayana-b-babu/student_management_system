@@ -1,0 +1,164 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Student Dashboard{% endblock %}
+{% block section_title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<!-- Overview Cards -->
+<div class="dashboard-grid">
+    <!-- Card 1: Attendance Rate -->
+    <div class="glass-panel stat-card">
+        <div class="stat-icon {% if attendance_rate >= 75 %}success{% else %}warning{% endif %}">
+            <i class="fa-solid fa-clipboard-user"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">{{ attendance_rate }}%</span>
+            <span class="stat-title">Attendance Rate</span>
+        </div>
+    </div>
+
+    <!-- Card 2: Enrolled Courses -->
+    <div class="glass-panel stat-card">
+        <div class="stat-icon blue">
+            <i class="fa-solid fa-book-open"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">{{ courses|length }}</span>
+            <span class="stat-title">Enrolled Courses</span>
+        </div>
+    </div>
+
+    <!-- Card 3: Pending Fees -->
+    <div class="glass-panel stat-card">
+        <div class="stat-icon {% if total_pending_fees > 0 %}danger{% else %}success{% endif %}">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">₹{{ total_pending_fees }}</span>
+            <span class="stat-title">Pending Fees</span>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Access Panel -->
+<div class="glass-panel" style="margin-bottom: 1.5rem;">
+    <h3 style="margin-bottom: 1.25rem;"><i class="fa-solid fa-rocket"></i> Quick Access</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
+        <a href="{% url 'timetable' %}" class="btn btn-secondary" style="height: 90px; flex-direction: column; gap: 0.5rem;">
+            <i class="fa-solid fa-calendar-days" style="font-size: 1.5rem;"></i>
+            <span>My Timetable</span>
+        </a>
+
+        <a href="{% url 'attendance' %}" class="btn btn-secondary" style="height: 90px; flex-direction: column; gap: 0.5rem;">
+            <i class="fa-solid fa-clipboard-user" style="font-size: 1.5rem;"></i>
+            <span>Attendance</span>
+        </a>
+
+        <a href="{% url 'marks' %}" class="btn btn-secondary" style="height: 90px; flex-direction: column; gap: 0.5rem;">
+            <i class="fa-solid fa-graduation-cap" style="font-size: 1.5rem;"></i>
+            <span>Grades / Marks</span>
+        </a>
+
+        <a href="{% url 'fees' %}" class="btn btn-secondary" style="height: 90px; flex-direction: column; gap: 0.5rem;">
+            <i class="fa-solid fa-file-invoice-dollar" style="font-size: 1.5rem;"></i>
+            <span>Fee Management</span>
+        </a>
+
+        <a href="{% url 'courses_list' %}" class="btn btn-secondary" style="height: 90px; flex-direction: column; gap: 0.5rem;">
+            <i class="fa-solid fa-book-open" style="font-size: 1.5rem;"></i>
+            <span>My Courses</span>
+        </a>
+    </div>
+</div>
+
+<!-- Layout split -->
+<div class="layout-split">
+    <!-- Left Section: Grades, Timetable -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Recent Marks -->
+        <div class="glass-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3><i class="fa-solid fa-graduation-cap"></i> Recent Exam Results</h3>
+                <a href="{% url 'marks' %}" style="color: var(--accent-blue); text-decoration: none; font-size: 0.9rem;">View All</a>
+            </div>
+            
+            {% if recent_marks %}
+            <div class="table-container">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Exam</th>
+                            <th>Course</th>
+                            <th>Marks Obtained</th>
+                            <th>Grade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mark in recent_marks %}
+                        <tr>
+                            <td>{{ mark.examination.name }}</td>
+                            <td>{{ mark.examination.course.name }}</td>
+                            <td>{{ mark.marks_obtained }} / {{ mark.examination.max_marks }}</td>
+                            <td><span class="badge {% if mark.grade == 'F' %}badge-danger{% else %}badge-success{% endif %}">{{ mark.grade }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No results published yet.</p>
+            {% endif %}
+        </div>
+
+        <!-- Weekly Timetable -->
+        <div class="glass-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3><i class="fa-solid fa-calendar-days"></i> Class Schedule</h3>
+                <a href="{% url 'timetable' %}" style="color: var(--accent-blue); text-decoration: none; font-size: 0.9rem;">View Timetable</a>
+            </div>
+            
+            {% if timetables %}
+            <div class="timetable-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                {% regroup timetables by get_day_of_week_display as day_list %}
+                {% for day in day_list %}
+                <div class="timetable-day-card">
+                    <div class="day-header">{{ day.grouper }}</div>
+                    {% for slot in day.list %}
+                    <div class="timetable-slot">
+                        <div class="slot-course">{{ slot.course.code }}</div>
+                        <div style="font-size: 0.8rem; margin-top: 0.15rem;">{{ slot.course.name }}</div>
+                        <div class="slot-time">{{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}</div>
+                        <div class="slot-room"><i class="fa-solid fa-location-dot"></i> {{ slot.classroom }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No scheduled classes found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Section: Notifications/Announcements -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="glass-panel" style="height: 100%;">
+            <h3 style="margin-bottom: 1.25rem;"><i class="fa-solid fa-bullhorn"></i> Announcements</h3>
+            
+            {% if notifications %}
+            <div class="notification-list">
+                {% for ann in notifications %}
+                <div class="notification-item">
+                    <div class="notification-title">{{ ann.title }}</div>
+                    <div class="notification-time">{{ ann.created_at|date:"d M H:i" }}</div>
+                    <div class="notification-desc">{{ ann.message }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No active announcements.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

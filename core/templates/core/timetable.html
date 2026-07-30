@@ -1,0 +1,102 @@
+{% extends 'core/base.html' %}
+
+{% block title %}SMS Portal - Timetable{% endblock %}
+{% block section_title %}Class Schedule{% endblock %}
+
+{% block content %}
+<div class="layout-split">
+    <!-- Schedule Calendar Board -->
+    <div class="glass-panel">
+        <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-calendar-days"></i> Weekly Timetable Grid</h3>
+        
+        <div class="timetable-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem;">
+            {% for day in days_data %}
+            <div class="timetable-day-card" style="background: rgba(15, 23, 42, 0.5);">
+                <div class="day-header" style="font-size: 1.1rem; border-color: var(--accent-blue); padding-bottom: 0.5rem; margin-bottom: 1rem;">
+                    {{ day.name }}
+                </div>
+                
+                {% if day.entries %}
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    {% for slot in day.entries %}
+                    <div class="timetable-slot" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); padding: 0.75rem;">
+                        <div class="slot-course" style="font-size: 0.95rem;">{{ slot.course.code }}</div>
+                        <div style="font-weight: 500; font-size: 0.85rem; margin-top: 0.1rem;">{{ slot.course.name }}</div>
+                        <div class="slot-time" style="margin-top: 0.4rem; font-size: 0.8rem; display: flex; align-items: center; gap: 0.25rem;">
+                            <i class="fa-regular fa-clock"></i> {{ slot.start_time|time:"H:i" }} - {{ slot.end_time|time:"H:i" }}
+                        </div>
+                        <div class="slot-room" style="margin-top: 0.25rem; font-size: 0.8rem; display: flex; align-items: center; gap: 0.25rem;">
+                            <i class="fa-solid fa-location-dot"></i> Room: {{ slot.classroom }}
+                        </div>
+                        {% if is_admin %}
+                        <!-- We can show course teacher -->
+                        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                            <i class="fa-solid fa-user-tie"></i> {{ slot.course.teacher.user.get_full_name|default:"No instructor" }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="color: var(--text-secondary); font-size: 0.85rem; text-align: center; padding: 2rem 0; font-style: italic;">No classes scheduled</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Admin Addition Card -->
+    {% if is_admin %}
+    <div>
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-calendar-plus"></i> Add Timetable Slot</h3>
+            
+            <form method="POST" action="{% url 'timetable' %}">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_course">Course</label>
+                    <select name="course" id="id_course" class="form-select" required>
+                        <option value="">-- Choose Course --</option>
+                        {% for course in form.fields.course.queryset %}
+                        <option value="{{ course.id }}">{{ course.name }} ({{ course.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_day_of_week">Day of Week</label>
+                    <select name="day_of_week" id="id_day_of_week" class="form-select" required>
+                        <option value="">-- Choose Day --</option>
+                        {% for val, name in form.fields.day_of_week.choices %}
+                        {% if val %}
+                        <option value="{{ val }}">{{ name }}</option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_start_time">Start Time</label>
+                    <input type="time" name="start_time" id="id_start_time" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_end_time">End Time</label>
+                    <input type="time" name="end_time" id="id_end_time" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_classroom">Classroom / Room No</label>
+                    <input type="text" name="classroom" id="id_classroom" class="form-input" placeholder="e.g. Lab 3, Room 402" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    <i class="fa-solid fa-plus"></i> Add Entry to Schedule
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

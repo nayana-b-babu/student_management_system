@@ -1,0 +1,89 @@
+{% extends 'core/base.html' %}
+
+{% block title %}SMS Portal - Examinations{% endblock %}
+{% block section_title %}Examinations{% endblock %}
+
+{% block content %}
+<div class="layout-split">
+    <!-- List of Exams Panel -->
+    <div class="glass-panel">
+        <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-list-check"></i> Examination Schedules</h3>
+        
+        {% if exams %}
+        <div class="table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Exam Name</th>
+                        <th>Course</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Max Marks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in exams %}
+                    <tr>
+                        <td><strong>{{ exam.name }}</strong></td>
+                        <td>{{ exam.course.name }} ({{ exam.course.code }})</td>
+                        <td>{{ exam.date }}</td>
+                        <td>{{ exam.time }}</td>
+                        <td>{{ exam.max_marks }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No exams scheduled yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Admin Form Panel -->
+    {% if is_admin %}
+    <div>
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-calendar-plus"></i> Schedule New Exam</h3>
+            
+            <form method="POST" action="{% url 'exams' %}">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_name">Exam Name</label>
+                    <input type="text" name="name" id="id_name" class="form-input" placeholder="e.g. Midterm, Final" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_course">Course</label>
+                    <select name="course" id="id_course" class="form-select" required>
+                        <option value="">-- Select Course --</option>
+                        {% for course in form.fields.course.queryset %}
+                        <option value="{{ course.id }}">{{ course.name }} ({{ course.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_date">Date</label>
+                    <input type="date" name="date" id="id_date" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_time">Time</label>
+                    <input type="time" name="time" id="id_time" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_max_marks">Max Marks</label>
+                    <input type="number" name="max_marks" id="id_max_marks" class="form-input" value="100" min="1" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    <i class="fa-solid fa-circle-check"></i> Publish Schedule
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

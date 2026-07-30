@@ -1,0 +1,47 @@
+{% extends 'core/base.html' %}
+
+{% block title %}SMS Portal - Academic Management System{% endblock %}
+
+{% block auth_content %}
+<div class="landing-hero">
+    <div class="brand-logo" style="width: 80px; height: 80px; font-size: 2.5rem; margin-bottom: 2rem;">S</div>
+    <h1 class="hero-title">Academic Administration, Refined and Accelerated.</h1>
+    <p class="hero-subtitle">
+        A premium, unified hub for students, teachers, and administrators to track performance, schedule classes, manage payments, and streamline educational records.
+    </p>
+    <div style="display: flex; gap: 1rem; justify-content: center;">
+        <a href="{% url 'login' %}" class="btn btn-primary">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In to Portal
+        </a>
+        <a href="{% url 'register' %}" class="btn btn-secondary">
+            <i class="fa-solid fa-user-plus"></i> Student Registration
+        </a>
+    </div>
+</div>
+
+<div class="landing-cards">
+    <div class="glass-panel text-center" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem;">
+        <div class="stat-icon blue"><i class="fa-solid fa-clipboard-user"></i></div>
+        <h3>Attendance Tracking</h3>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">
+            Real-time daily updates, automated attendance rate generation, and instant feedback reports.
+        </p>
+    </div>
+    
+    <div class="glass-panel text-center" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem;">
+        <div class="stat-icon primary"><i class="fa-solid fa-graduation-cap"></i></div>
+        <h3>Gradebook Sheets</h3>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">
+            Clean examination score management. Input grades and calculate automatic student reports.
+        </p>
+    </div>
+
+    <div class="glass-panel text-center" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem;">
+        <div class="stat-icon success"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+        <h3>Invoicing & Fees</h3>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">
+            Track term fees, update invoice states, and allow students to view their statements.
+        </p>
+    </div>
+</div>
+{% endblock %}

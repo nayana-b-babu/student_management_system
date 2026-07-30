@@ -1,0 +1,304 @@
+{% extends 'core/base.html' %}
+
+{% block title %}SMS Portal - Course Directory{% endblock %}
+{% block section_title %}Course Directory{% endblock %}
+
+{% block content %}
+
+{% if is_student %}
+<!-- ==================== STUDENT VIEW ==================== -->
+<div style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+    <div style="background: linear-gradient(135deg, #4f46e5, #0ea5e9); border-radius: 50%; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+        <i class="fa-solid fa-book-open" style="color: #fff; font-size: 1.1rem;"></i>
+    </div>
+    <div>
+        <h2 style="margin: 0; font-size: 1.2rem;">Course Catalog</h2>
+        <p style="margin: 0; color: var(--text-secondary); font-size: 0.85rem;">
+            Enrolled in <strong style="color: var(--accent-blue);">{{ enrolled_count }}</strong> of <strong>{{ total_count }}</strong> available course{{ total_count|pluralize }}
+        </p>
+    </div>
+</div>
+
+{% if course_data %}
+<div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    {% for item in course_data %}
+    <div class="glass-panel" style="padding: 1.5rem; border-left: 3px solid {% if item.is_enrolled %}#4f46e5{% else %}rgba(255,255,255,0.1){% endif %};">
+
+        <!-- Course Header -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1.25rem;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
+                    <span style="background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #fff; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 6px; letter-spacing: 0.05em;">
+                        {{ item.course.code }}
+                    </span>
+                    {% if item.is_enrolled %}
+                    <span style="background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); font-size: 0.72rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 20px;">
+                        <i class="fa-solid fa-circle-check" style="font-size: 0.65rem;"></i> Enrolled
+                    </span>
+                    {% else %}
+                    <span style="background: rgba(255,255,255,0.05); color: var(--text-secondary); border: 1px solid var(--border-color); font-size: 0.72rem; padding: 0.18rem 0.55rem; border-radius: 20px;">
+                        <i class="fa-solid fa-lock" style="font-size: 0.65rem;"></i> Not Enrolled
+                    </span>
+                    {% endif %}
+                </div>
+                <h3 style="margin: 0; font-size: 1.15rem; color: var(--text-primary);">{{ item.course.name }}</h3>
+                <p style="margin: 0.3rem 0 0; color: var(--text-secondary); font-size: 0.85rem;">
+                    <i class="fa-solid fa-user-tie"></i>
+                    {{ item.course.teacher.user.get_full_name|default:"Not assigned" }}
+                    {% if item.is_enrolled and item.enrolled_at %}
+                    &nbsp;•&nbsp;
+                    <i class="fa-regular fa-calendar"></i>
+                    Enrolled {{ item.enrolled_at|date:"d M Y" }}
+                    {% endif %}
+                </p>
+            </div>
+
+            <!-- Attendance Badge (enrolled only) -->
+            {% if item.is_enrolled and item.attendance_rate is not None %}
+            <div style="text-align: center; background: rgba(255,255,255,0.04); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1.25rem; min-width: 100px;">
+                <span style="font-size: 1.6rem; font-weight: 700; display: block; color: {% if item.attendance_rate >= 75 %}#10b981{% else %}#f59e0b{% endif %};">
+                    {{ item.attendance_rate }}%
+                </span>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">Attendance</span>
+                <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.1rem;">
+                    ({{ item.attendance_present }}/{{ item.attendance_total }} classes)
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Course Description -->
+        {% if item.course.description %}
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem; line-height: 1.6;">
+            <i class="fa-solid fa-align-left" style="margin-right: 0.4rem;"></i>{{ item.course.description }}
+        </p>
+        {% endif %}
+
+        <!-- Stats Row (enrolled only) -->
+        {% if item.is_enrolled %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem;">
+            <div style="background: rgba(79,70,229,0.1); border: 1px solid rgba(79,70,229,0.2); border-radius: 10px; padding: 0.75rem; text-align: center;">
+                <i class="fa-solid fa-clipboard-user" style="color: #818cf8; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+                <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">Classes Attended</span>
+                <strong style="font-size: 1rem;">{{ item.attendance_present|default:"0" }} / {{ item.attendance_total|default:"0" }}</strong>
+            </div>
+            <div style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); border-radius: 10px; padding: 0.75rem; text-align: center;">
+                <i class="fa-solid fa-graduation-cap" style="color: #34d399; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+                <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">Exams Taken</span>
+                <strong style="font-size: 1rem;">{{ item.marks_count }}</strong>
+            </div>
+            <div style="background: rgba(14,165,233,0.1); border: 1px solid rgba(14,165,233,0.2); border-radius: 10px; padding: 0.75rem; text-align: center;">
+                <i class="fa-solid fa-calendar-days" style="color: #38bdf8; font-size: 1.1rem; display: block; margin-bottom: 0.3rem;"></i>
+                <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">Weekly Slots</span>
+                <strong style="font-size: 1rem;">{{ item.timetable_slots|length }}</strong>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Timetable Slots -->
+        {% if item.timetable_slots %}
+        <div style="margin-bottom: 1rem;">
+            <h5 style="color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.6rem;">
+                <i class="fa-regular fa-clock"></i> Class Schedule
+            </h5>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                {% for slot in item.timetable_slots %}
+                <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.4rem 0.75rem; font-size: 0.82rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-circle" style="font-size: 0.45rem; color: #818cf8;"></i>
+                    <strong>{{ slot.get_day_of_week_display }}</strong>
+                    &nbsp;{{ slot.start_time|time:"H:i" }} – {{ slot.end_time|time:"H:i" }}
+                    &nbsp;<span style="color: var(--text-secondary);"><i class="fa-solid fa-location-dot"></i> {{ slot.classroom }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <p style="color: var(--text-secondary); font-size: 0.82rem; font-style: italic; margin-bottom: 0.75rem;">
+            <i class="fa-solid fa-calendar-xmark"></i> No timetable scheduled yet.
+        </p>
+        {% endif %}
+
+        <!-- Action Links (enrolled) / Info message (not enrolled) -->
+        {% if item.is_enrolled %}
+        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <a href="{% url 'attendance' %}" class="btn btn-secondary" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">
+                <i class="fa-solid fa-clipboard-user"></i> View Attendance
+            </a>
+            <a href="{% url 'marks' %}" class="btn btn-secondary" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">
+                <i class="fa-solid fa-graduation-cap"></i> View Grades
+            </a>
+            <a href="{% url 'timetable' %}" class="btn btn-secondary" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">
+                <i class="fa-solid fa-calendar-days"></i> Full Timetable
+            </a>
+        </div>
+        {% else %}
+        <div style="background: rgba(79,70,229,0.08); border: 1px solid rgba(79,70,229,0.2); border-radius: 8px; padding: 0.65rem 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+            <i class="fa-solid fa-circle-info" style="color: #818cf8;"></i>
+            You are not enrolled in this course. Contact your administrator to request enrollment.
+        </div>
+        {% endif %}
+
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="glass-panel" style="text-align: center; padding: 3rem;">
+    <i class="fa-solid fa-book-open" style="font-size: 2.5rem; color: var(--text-secondary); display: block; margin-bottom: 1rem;"></i>
+    <p style="color: var(--text-secondary);">No courses available yet. Please contact your administrator.</p>
+</div>
+{% endif %}
+
+{% else %}
+<!-- ==================== ADMIN / TEACHER VIEW ==================== -->
+<div class="layout-split">
+    <!-- Left: Courses table + Enrollment Manager -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+        <!-- Courses Table -->
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-graduation-cap"></i> Registered Courses</h3>
+            {% if courses %}
+            <div class="table-container">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Instructor</th>
+                            <th>Enrolled</th>
+                            <th>Description</th>
+                            {% if is_admin %}<th>Action</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for course in courses %}
+                        <tr>
+                            <td><strong>{{ course.code }}</strong></td>
+                            <td>{{ course.name }}</td>
+                            <td>{{ course.teacher.user.get_full_name|default:"Unassigned" }}</td>
+                            <td>
+                                <span class="badge badge-success">{{ course.enrollments.count }} student{{ course.enrollments.count|pluralize }}</span>
+                            </td>
+                            <td style="color: var(--text-secondary); max-width: 200px;">{{ course.description|truncatewords:10|default:"-" }}</td>
+                            {% if is_admin %}
+                            <td>
+                                <a href="{% url 'delete_course' course.id %}" class="btn btn-danger"
+                                   style="padding: 0.3rem 0.6rem; font-size: 0.8rem; box-shadow: none;"
+                                   onclick="return confirm('Delete {{ course.name }}? All associated data will be removed.');">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </a>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No courses found.</p>
+            {% endif %}
+        </div>
+
+        <!-- Enrollment Management (admin only) -->
+        {% if is_admin %}
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 0.5rem;"><i class="fa-solid fa-user-plus"></i> Manage Enrollments</h3>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.25rem;">Enroll or remove students from any course.</p>
+
+            {% for course in courses %}
+            <div style="border: 1px solid var(--border-color); border-radius: 10px; padding: 1rem; margin-bottom: 1rem; background: rgba(255,255,255,0.02);">
+                <h4 style="margin: 0 0 0.75rem; font-size: 0.95rem;">
+                    <span style="background: linear-gradient(135deg,#4f46e5,#0ea5e9); color:#fff; font-size:0.7rem; padding:0.15rem 0.45rem; border-radius:5px; margin-right:0.4rem;">{{ course.code }}</span>
+                    {{ course.name }}
+                </h4>
+
+                <!-- Enroll Form -->
+                <form method="POST" action="{% url 'courses_list' %}" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-bottom: 0.75rem;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="enroll_student">
+                    <input type="hidden" name="course_id" value="{{ course.id }}">
+                    <select name="student_id" class="form-select" style="max-width:220px; padding:0.35rem 0.6rem; font-size:0.82rem;" required>
+                        <option value="">-- Select student to enroll --</option>
+                        {% for sp in students %}
+                        <option value="{{ sp.id }}">{{ sp.user.get_full_name|default:sp.user.username }} ({{ sp.roll_number }})</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary" style="padding:0.35rem 0.9rem; font-size:0.82rem;">
+                        <i class="fa-solid fa-plus"></i> Enroll
+                    </button>
+                </form>
+
+                <!-- Currently Enrolled Students -->
+                <div>
+                    <span style="font-size:0.78rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em;">Currently enrolled:</span>
+                    <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:0.4rem;">
+                        {% with enrolled=course.enrollments.all %}
+                        {% if enrolled %}
+                        {% for e in enrolled %}
+                        <div style="display:flex; align-items:center; gap:0.4rem; background:rgba(79,70,229,0.12); border:1px solid rgba(79,70,229,0.25); border-radius:20px; padding:0.2rem 0.5rem 0.2rem 0.7rem; font-size:0.8rem;">
+                            <span>{{ e.student.user.get_full_name|default:e.student.user.username }}</span>
+                            <form method="POST" action="{% url 'courses_list' %}" style="display:inline; margin:0; padding:0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="unenroll_student">
+                                <input type="hidden" name="course_id" value="{{ course.id }}">
+                                <input type="hidden" name="student_id" value="{{ e.student.id }}">
+                                <button type="submit" style="background:none; border:none; color:#f87171; cursor:pointer; padding:0 0.1rem; line-height:1; font-size:0.75rem;" title="Remove"
+                                    onclick="return confirm('Remove {{ e.student.user.get_full_name }} from {{ course.name }}?');">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <span style="color:var(--text-secondary); font-size:0.82rem; font-style:italic;">No students enrolled yet.</span>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right: Add Course Form -->
+    {% if is_admin %}
+    <div>
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-plus"></i> Add Course</h3>
+            <form method="POST" action="{% url 'courses_list' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_course">
+
+                <div class="form-group">
+                    <label class="form-label" for="id_name">Course Name</label>
+                    <input type="text" name="name" id="id_name" class="form-input" placeholder="e.g. Web Development" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_code">Course Code</label>
+                    <input type="text" name="code" id="id_code" class="form-input" placeholder="e.g. CS-304" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_description">Description</label>
+                    <textarea name="description" id="id_description" class="form-textarea" rows="3" placeholder="Course syllabus overview..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="id_teacher">Assign Teacher</label>
+                    <select name="teacher" id="id_teacher" class="form-select">
+                        <option value="">-- Choose Instructor --</option>
+                        {% for teacher in teachers %}
+                        <option value="{{ teacher.id }}">{{ teacher.user.get_full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    <i class="fa-solid fa-circle-check"></i> Register Course
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

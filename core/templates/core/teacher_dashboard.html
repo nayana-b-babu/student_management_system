@@ -1,0 +1,95 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+{% block section_title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<!-- Overview Cards -->
+<div class="dashboard-grid">
+    <!-- Card 1: Assigned Courses -->
+    <div class="glass-panel stat-card">
+        <div class="stat-icon primary">
+            <i class="fa-solid fa-book-bookmark"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">{{ courses|length }}</span>
+            <span class="stat-title">Assigned Courses</span>
+        </div>
+    </div>
+
+    <!-- Card 2: Total Distinct Students -->
+    <div class="glass-panel stat-card">
+        <div class="stat-icon blue">
+            <i class="fa-solid fa-users"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">{{ total_students }}</span>
+            <span class="stat-title">Students Taught</span>
+        </div>
+    </div>
+</div>
+
+<div class="layout-split">
+    <!-- Courses Section -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 1.25rem;"><i class="fa-solid fa-chalkboard-user"></i> My Courses</h3>
+            
+            {% if courses %}
+            <div class="table-container">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Course Name</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for course in courses %}
+                        <tr>
+                            <td><strong>{{ course.code }}</strong></td>
+                            <td>{{ course.name }}</td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <a href="{% url 'attendance' %}?course_id={{ course.id }}" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                        <i class="fa-solid fa-clipboard-user"></i> Attendance
+                                    </a>
+                                    <a href="{% url 'marks' %}?course_id={{ course.id }}" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                        <i class="fa-solid fa-graduation-cap"></i> Enter Marks
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No courses assigned yet. Contact administrator.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Announcements -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="glass-panel" style="height: 100%;">
+            <h3 style="margin-bottom: 1.25rem;"><i class="fa-solid fa-bullhorn"></i> Portal News</h3>
+            
+            {% if notifications %}
+            <div class="notification-list">
+                {% for ann in notifications %}
+                <div class="notification-item">
+                    <div class="notification-title">{{ ann.title }}</div>
+                    <div class="notification-time">{{ ann.created_at|date:"d M H:i" }}</div>
+                    <div class="notification-desc">{{ ann.message }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No new announcements.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

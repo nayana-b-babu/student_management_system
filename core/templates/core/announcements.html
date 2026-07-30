@@ -1,0 +1,69 @@
+{% extends 'core/base.html' %}
+
+{% block title %}SMS Portal - Announcements{% endblock %}
+{% block section_title %}Portal Announcements{% endblock %}
+
+{% block content %}
+<div class="layout-split">
+    <!-- Announcements Listing -->
+    <div class="glass-panel">
+        <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-bullhorn"></i> Published bulletins</h3>
+        
+        {% if announcements %}
+        <div class="notification-list">
+            {% for ann in announcements %}
+            <div class="notification-item" style="border-color: {% if ann.recipient_role == 'ADMIN' %}#ef4444{% elif ann.recipient_role == 'TEACHER' %}#3b82f6{% elif ann.recipient_role == 'STUDENT' %}#10b981{% else %}#0ea5e9{% endif %}; margin-bottom: 1.25rem;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div class="notification-title" style="font-size: 1.05rem;">{{ ann.title }}</div>
+                    <span class="badge {% if ann.recipient_role == 'ADMIN' %}badge-danger{% elif ann.recipient_role == 'TEACHER' %}badge-pending{% elif ann.recipient_role == 'STUDENT' %}badge-success{% else %}badge-pending{% endif %}" style="font-size: 0.65rem;">
+                        Target: {{ ann.get_recipient_role_display }}
+                    </span>
+                </div>
+                <div class="notification-time">{{ ann.created_at|date:"d M Y, H:i" }}</div>
+                <div class="notification-desc" style="margin-top: 0.5rem; color: var(--text-primary); font-size: 0.95rem;">
+                    {{ ann.message }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No announcements published yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Announcement Form -->
+    <div>
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-plus"></i> Publish Announcement</h3>
+            
+            <form method="POST" action="{% url 'announcements' %}">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_title">Announcement Title</label>
+                    <input type="text" name="title" id="id_title" class="form-input" placeholder="e.g. Schedule Maintenance, Holiday Notice" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_recipient_role">Target Audience</label>
+                    <select name="recipient_role" id="id_recipient_role" class="form-select">
+                        <option value="ALL" selected>All Users</option>
+                        <option value="ADMIN">Administrators Only</option>
+                        <option value="TEACHER">Teachers Only</option>
+                        <option value="STUDENT">Students Only</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_message">Bulletin Content</label>
+                    <textarea name="message" id="id_message" class="form-textarea" rows="5" placeholder="Type bulletin details here..." required></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    <i class="fa-solid fa-bullhorn"></i> Publish Bulletin
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

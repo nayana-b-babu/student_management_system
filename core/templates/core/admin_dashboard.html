@@ -1,0 +1,128 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Admin Dashboard{% endblock %}
+{% block section_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<!-- Overview Cards -->
+<div class="dashboard-grid">
+    <div class="glass-panel stat-card">
+        <div class="stat-icon primary">
+            <i class="fa-solid fa-user-graduate"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">{{ total_students }}</span>
+            <span class="stat-title">Total Students</span>
+        </div>
+    </div>
+
+    <div class="glass-panel stat-card">
+        <div class="stat-icon blue">
+            <i class="fa-solid fa-chalkboard-teacher"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">{{ total_teachers }}</span>
+            <span class="stat-title">Total Teachers</span>
+        </div>
+    </div>
+
+    <div class="glass-panel stat-card">
+        <div class="stat-icon success">
+            <i class="fa-solid fa-book"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">{{ total_courses }}</span>
+            <span class="stat-title">Total Courses</span>
+        </div>
+    </div>
+
+    <div class="glass-panel stat-card">
+        <div class="stat-icon warning">
+            <i class="fa-solid fa-dollar-sign"></i>
+        </div>
+        <div class="stat-details">
+            <span class="stat-value">₹{{ total_fees_collected }}</span>
+            <span class="stat-title">Fees Collected</span>
+        </div>
+    </div>
+</div>
+
+<div class="layout-split">
+    <!-- Admin Management Center -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 1.25rem;"><i class="fa-solid fa-sliders"></i> Management Tasks</h3>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                <a href="{% url 'courses_list' %}" class="btn btn-secondary" style="height: 100px; flex-direction: column;">
+                    <i class="fa-solid fa-book-open" style="font-size: 1.5rem;"></i>
+                    <span>Manage Courses</span>
+                </a>
+                
+                <a href="{% url 'timetable' %}" class="btn btn-secondary" style="height: 100px; flex-direction: column;">
+                    <i class="fa-solid fa-calendar-days" style="font-size: 1.5rem;"></i>
+                    <span>Manage Timetable</span>
+                </a>
+                
+                <a href="{% url 'exams' %}" class="btn btn-secondary" style="height: 100px; flex-direction: column;">
+                    <i class="fa-solid fa-pen-to-square" style="font-size: 1.5rem;"></i>
+                    <span>Schedule Exams</span>
+                </a>
+                
+                <a href="{% url 'fees' %}" class="btn btn-secondary" style="height: 100px; flex-direction: column;">
+                    <i class="fa-solid fa-file-invoice-dollar" style="font-size: 1.5rem;"></i>
+                    <span>Manage Fees</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 1.25rem;"><i class="fa-solid fa-print"></i> Generate System Reports</h3>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
+                <a href="{% url 'reports' %}?type=attendance" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #0ea5e9);">
+                    <i class="fa-solid fa-clipboard-user"></i> Attendance Report
+                </a>
+                
+                <a href="{% url 'reports' %}?type=marks" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #0ea5e9);">
+                    <i class="fa-solid fa-graduation-cap"></i> Marks Report
+                </a>
+                
+                <a href="{% url 'reports' %}?type=fee" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #0ea5e9);">
+                    <i class="fa-solid fa-file-invoice-dollar"></i> Fee Statement
+                </a>
+                
+                <a href="{% url 'reports' %}?type=student" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #0ea5e9);">
+                    <i class="fa-solid fa-users"></i> Student Roster
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Announcements Feed -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="glass-panel" style="height: 100%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                <h3><i class="fa-solid fa-bullhorn"></i> Bulletins</h3>
+                <a href="{% url 'announcements' %}" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                    <i class="fa-solid fa-plus"></i> New
+                </a>
+            </div>
+            
+            {% if recent_announcements %}
+            <div class="notification-list">
+                {% for ann in recent_announcements %}
+                <div class="notification-item">
+                    <div class="notification-title">{{ ann.title }}</div>
+                    <div class="notification-time">{{ ann.created_at|date:"d M H:i" }}</div>
+                    <div class="notification-desc">{{ ann.message }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No notices published.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

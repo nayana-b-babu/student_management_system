@@ -1,0 +1,214 @@
+{% extends 'core/base.html' %}
+
+{% block title %}SMS Portal - System Reports{% endblock %}
+{% block section_title %}Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="glass-panel">
+    <!-- Reports Navigation header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1.25rem; margin-bottom: 2rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="?type=attendance" class="btn {% if report_type == 'attendance' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                <i class="fa-solid fa-clipboard-user"></i> Attendance
+            </a>
+            <a href="?type=marks" class="btn {% if report_type == 'marks' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                <i class="fa-solid fa-graduation-cap"></i> Exam Grades
+            </a>
+            <a href="?type=fee" class="btn {% if report_type == 'fee' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                <i class="fa-solid fa-file-invoice-dollar"></i> Fee Statement
+            </a>
+            <a href="?type=student" class="btn {% if report_type == 'student' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                <i class="fa-solid fa-users"></i> Students
+            </a>
+        </div>
+        
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="fa-solid fa-print"></i> Print Report
+        </button>
+    </div>
+
+    <!-- Attendance report view -->
+    {% if report_type == 'attendance' %}
+    <h3 style="margin-bottom: 1rem;"><i class="fa-solid fa-clipboard-user"></i> Course-wise Attendance Report</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.9rem;">Aggregated student attendance records by course.</p>
+    
+    {% if attendance_stats %}
+    <div class="table-container">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Course Code</th>
+                    <th>Course Name</th>
+                    <th>Total Logged</th>
+                    <th>Presents</th>
+                    <th>Absents</th>
+                    <th>Attendance Rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in attendance_stats %}
+                <tr>
+                    <td><strong>{{ stat.course.code }}</strong></td>
+                    <td>{{ stat.course.name }}</td>
+                    <td>{{ stat.total }}</td>
+                    <td style="color: #6ee7b7;">{{ stat.present }}</td>
+                    <td style="color: #fca5a5;">{{ stat.absent }}</td>
+                    <td>
+                        <span class="badge {% if stat.percentage >= 75 %}badge-success{% else %}badge-pending{% endif %}">
+                            {{ stat.percentage }}%
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No attendance logs register found.</p>
+    {% endif %}
+
+    <!-- Marks Report View -->
+    {% elif report_type == 'marks' %}
+    <h3 style="margin-bottom: 1rem;"><i class="fa-solid fa-graduation-cap"></i> Examination Performance Report</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.9rem;">Aggregated scores, class averages, and peak scores per exam.</p>
+    
+    {% if exam_stats %}
+    <div class="table-container">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Exam Name</th>
+                    <th>Course Name</th>
+                    <th>Total Graded</th>
+                    <th>Class Average</th>
+                    <th>Highest Score</th>
+                    <th>Lowest Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in exam_stats %}
+                <tr>
+                    <td><strong>{{ stat.exam.name }}</strong></td>
+                    <td>{{ stat.exam.course.name }} ({{ stat.exam.course.code }})</td>
+                    <td>{{ stat.count }} students</td>
+                    <td style="color: var(--accent-blue);"><strong>{{ stat.avg }} / {{ stat.exam.max_marks }}</strong></td>
+                    <td style="color: #6ee7b7;">{{ stat.max }}</td>
+                    <td style="color: #fca5a5;">{{ stat.min }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No exam marks published.</p>
+    {% endif %}
+
+    <!-- Fee Report View -->
+    {% elif report_type == 'fee' %}
+    <h3 style="margin-bottom: 1rem;"><i class="fa-solid fa-file-invoice-dollar"></i> Accounts & Fees Collection Ledger</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.9rem;">Comprehensive audit of financial invoice records.</p>
+    
+    <div class="dashboard-grid" style="margin-bottom: 2.5rem;">
+        <div class="glass-panel" style="background: rgba(15, 23, 42, 0.4); text-align: center;">
+            <span class="stat-value" style="color: #a5b4fc;">₹{{ fee_stats.total_billed }}</span>
+            <span class="stat-title" style="display: block; margin-top: 0.25rem;">Total Invoiced</span>
+        </div>
+        <div class="glass-panel" style="background: rgba(15, 23, 42, 0.4); text-align: center;">
+            <span class="stat-value" style="color: #34d399;">₹{{ fee_stats.total_collected }}</span>
+            <span class="stat-title" style="display: block; margin-top: 0.25rem;">Total Collected</span>
+        </div>
+        <div class="glass-panel" style="background: rgba(15, 23, 42, 0.4); text-align: center;">
+            <span class="stat-value" style="color: #fca5a5;">₹{{ fee_stats.total_pending }}</span>
+            <span class="stat-title" style="display: block; margin-top: 0.25rem;">Total Pending</span>
+        </div>
+    </div>
+    
+    <h4>Overdue Accounts:</h4>
+    {% if overdue_fees %}
+    <div class="table-container">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Amount Due</th>
+                    <th>Due Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fee in overdue_fees %}
+                <tr>
+                    <td><strong>{{ fee.student.roll_number }}</strong></td>
+                    <td>{{ fee.student.user.get_full_name }}</td>
+                    <td style="color: #ef4444; font-weight: 600;">₹{{ fee.amount }}</td>
+                    <td>{{ fee.due_date }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-secondary); padding: 1rem 0;">No overdue invoices registered.</p>
+    {% endif %}
+
+    <!-- Student Roster View -->
+    {% elif report_type == 'student' %}
+    <h3 style="margin-bottom: 1rem;"><i class="fa-solid fa-users"></i> System Student Directory</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.9rem;">Course demographics and full roster registration.</p>
+    
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; align-items: flex-start;">
+        <div class="glass-panel" style="background: rgba(15, 23, 42, 0.3);">
+            <h4 style="margin-bottom: 1rem;">Course Enrollment Summary</h4>
+            <div class="table-container">
+                <table class="custom-table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Students Enrolled</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for course in courses %}
+                        <tr>
+                            <td><strong>{{ course.code }}</strong></td>
+                            <td>{{ course.student_count }} students</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="glass-panel" style="background: rgba(15, 23, 42, 0.3);">
+            <h4 style="margin-bottom: 1rem;">Total Active Students: {{ total_students }}</h4>
+            {% if students %}
+            <div class="table-container">
+                <table class="custom-table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Roll Number</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td><strong>{{ student.roll_number }}</strong></td>
+                            <td>{{ student.user.get_full_name }}</td>
+                            <td>{{ student.user.email }}</td>
+                            <td>{{ student.user.phone_number }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No registered student accounts found.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

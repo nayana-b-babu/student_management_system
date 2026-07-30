@@ -1,0 +1,188 @@
+{% extends 'core/base.html' %}
+
+{% block title %}SMS Portal - Attendance{% endblock %}
+{% block section_title %}Attendance Tracking{% endblock %}
+
+{% block content %}
+<div class="glass-panel">
+    {% if user.role == 'TEACHER' %}
+    <!-- Teacher View: Mark/Edit Attendance -->
+    <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-clipboard-user"></i> Record Class Attendance</h3>
+    
+    <form method="GET" action="{% url 'attendance' %}" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+            <label class="form-label" for="course_select">Select Course</label>
+            <select name="course_id" id="course_select" class="form-select" required>
+                <option value="">-- Choose Course --</option>
+                {% for course in courses %}
+                <option value="{{ course.id }}" {% if selected_course.id == course.id %}selected{% endif %}>{{ course.name }} ({{ course.code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group" style="margin-bottom: 0; min-width: 150px;">
+            <label class="form-label" for="date_select">Select Date</label>
+            <input type="date" name="date" id="date_select" class="form-input" value="{{ date_str }}" required>
+        </div>
+        
+        <button type="submit" class="btn btn-secondary" style="height: 42px;">
+            <i class="fa-solid fa-magnifying-glass"></i> Load Class
+        </button>
+    </form>
+    
+    {% if selected_course %}
+    <h4>Course: {{ selected_course.name }} ({{ selected_course.code }}) | Date: {{ date_str }}</h4>
+    
+    <form method="POST" action="{% url 'attendance' %}" style="margin-top: 1rem;">
+        {% csrf_token %}
+        <input type="hidden" name="course_id" value="{{ selected_course.id }}">
+        <input type="hidden" name="date" value="{{ date_str }}">
+        
+        <div class="table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Student Name</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td><strong>{{ student.roll_number }}</strong></td>
+                        <td>{{ student.user.get_full_name|default:student.user.username }}</td>
+                        <td>
+                            <div style="display: flex; gap: 1rem;">
+                                <label style="display: flex; align-items: center; gap: 0.25rem; cursor: pointer;">
+                                    <input type="radio" name="student_{{ student.id }}" value="PRESENT" {% if student.attendance_status == 'PRESENT' %}checked{% endif %} required>
+                                    <span style="color: #6ee7b7; font-weight: 500;">Present</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.25rem; cursor: pointer;">
+                                    <input type="radio" name="student_{{ student.id }}" value="ABSENT" {% if student.attendance_status == 'ABSENT' %}checked{% endif %}>
+                                    <span style="color: #fca5a5; font-weight: 500;">Absent</span>
+                                </label>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="margin-top: 1.5rem;">
+            <i class="fa-solid fa-circle-check"></i> Save Attendance Sheet
+        </button>
+    </form>
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">Please select a course and date above to load the student list.</p>
+    {% endif %}
+
+    {% elif user.role == 'STUDENT' %}
+    <!-- Student View: View Own Attendance Statistics -->
+    <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-chart-simple"></i> My Attendance Summary</h3>
+    
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        {% for summary in attendance_summary %}
+        <div class="glass-panel" style="background: rgba(15, 23, 42, 0.3);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <div>
+                    <h4 style="color: var(--accent-blue);">{{ summary.course.name }} ({{ summary.course.code }})</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.15rem;">Teacher: {{ summary.course.teacher.user.get_full_name }}</p>
+                </div>
+                <div style="text-align: right;">
+                    <span class="stat-value" style="font-size: 1.5rem; display: block; color: {% if summary.rate >= 75 %}#10b981{% else %}#f59e0b{% endif %};">{{ summary.rate }}%</span>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">({{ summary.present }}/{{ summary.total }} classes)</span>
+                </div>
+            </div>
+            
+            <h5>History:</h5>
+            {% if summary.history %}
+            <div class="table-container" style="max-height: 250px; overflow-y: auto;">
+                <table class="custom-table" style="font-size: 0.9rem;">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in summary.history %}
+                        <tr>
+                            <td>{{ record.date }}</td>
+                            <td>
+                                <span class="badge {% if record.status == 'PRESENT' %}badge-success{% else %}badge-danger{% endif %}">
+                                    {{ record.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-secondary); font-size: 0.85rem; padding: 1rem 0;">No attendance records have been registered for this course yet.</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <!-- Admin View: View Course Logs -->
+    <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-clipboard-user"></i> System Attendance Logs</h3>
+    
+    <form method="GET" action="{% url 'attendance' %}" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; align-items: flex-end;">
+        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 250px;">
+            <label class="form-label" for="admin_course_select">Select Course</label>
+            <select name="course_id" id="admin_course_select" class="form-select" required>
+                <option value="">-- Choose Course --</option>
+                {% for course in courses %}
+                <option value="{{ course.id }}" {% if selected_course.id == course.id %}selected{% endif %}>{{ course.name }} ({{ course.code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <button type="submit" class="btn btn-secondary" style="height: 42px;">
+            <i class="fa-solid fa-magnifying-glass"></i> View Logs
+        </button>
+    </form>
+    
+    {% if selected_course %}
+    <h4>Course Logs: {{ selected_course.name }} ({{ selected_course.code }})</h4>
+    
+    {% if attendance_records %}
+    <div class="table-container">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in attendance_records %}
+                <tr>
+                    <td>{{ record.date }}</td>
+                    <td><strong>{{ record.student.roll_number }}</strong></td>
+                    <td>{{ record.student.user.get_full_name }}</td>
+                    <td>
+                        <span class="badge {% if record.status == 'PRESENT' %}badge-success{% else %}badge-danger{% endif %}">
+                            {{ record.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">No attendance records found for this course.</p>
+    {% endif %}
+    {% else %}
+    <p style="color: var(--text-secondary); text-align: center; padding: 2rem 0;">Select a course to view log history.</p>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
